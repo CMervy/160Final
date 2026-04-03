@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}"></head>
+<body>
+    <header>
+        <h1>Exam Management</h1>
+    </header>
+    <!-- Accounts -->
+    <section class="card">
+        <h2>Register Account</h2>
+        <form id="registerForm" method="post" action="{{url_for('register')}}">
+            <input type="text" name="name" placeholder="Name" required>
+            <select name="role" required>
+                <option value="">Select Role</option>
+                <option value="student">Student</option>
+                <option value="teacher">Teacher</option>
+            </select>
+            <button type="submit">Register</button>
+        </form>
+
+        <h3>All Accounts</h3>
+        <ul id="accountsList">
+            {% for account in accounts %}
+                <li>{{ account.name }} ({{ account.role }})</li>
+            {% endfor %}
+        </ul>
+    </section>
+<!-- Create Tests -->
+<section class="card">
+        <h2>Create Test</h2>
+        <form id="createTestForm" method="post" action="{{url_for('create_test')}}">
+            <input type="text" name="testName" placeholder="Test Name" required>
+            <select name="teacherID" required>
+                <option value="">Select Teacher</option>
+                {% for account in accounts %}
+                    {% if account.role == 'teacher' %}
+                        <option value="{{ account.id }}">{{ account.name }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+            <textarea name="questions" placeholder="Enter questions (one per line)" required></textarea>
+            <button type="submit">Create Test</button>
+        </form>
+
+        <h3>All Tests</h3>
+        <ul id="testsList"></ul>
+    </section>
+
+<!-- Take Tests -->
+<section class="card">
+        <h2>Take Test</h2>
+        <form id="takeTestForm" method="post" action="{{ url_for('start_test')}}">
+            <select name="studentId" required>
+                <option value="">Select Student</option>
+                {% for account in accounts %}
+                    {% if account.role == 'student' %}
+                        <option value="{{ account.id }}">{{ account.name }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+            <select name="testId" required>
+                <option value="">Select Test</option>
+                {% for test in tests %}
+                    <option value="{{ test.id }}">{{ test.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit">Start Test</button>
+        </form>
+
+        <div id="testQuestions">
+            {% if questions %}
+                <form method="POST" action="{{url_for('submit_test') }}">
+
+                    <input type="hidden" name="studentId" value="{{ selected_student }}">
+                    <input type="hidden" name="testId" value="{{ selected_test }}">
+
+                    {% for q in questions %}
+                        <p>{{ q.question_text }}</p>
+                        <textarea name="question_{{ q.id }}" placeholder="Your answer"></textarea>
+                    {% endfor %}
+
+                    <button type="submit">Submit Test</button>
+                </form>
+            {% endif %}
+
+        </div>
+    </section>
+
+<!-- Grading -->
+
+<section class="card">
+    <h2>Grade Test</h2>
+
+     <!-- Step 1: Select student & test to view answers -->
+    <form id="loadResponsesForm" method="POST" action="{{ url_for('view_responses') }}">
+        <select name="testId" required>
+            <option value="">Select Test</option>
+            {% for test in tests %}
+                <option value="{{ test.id }}">{{ test.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="studentId" required>
+            <option value="">Select Student</option>
+            {% for account in accounts %}
+                {% if account.role == 'student' %}
+                    <option value="{{ account.id }}">{{ account.name }}</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+        <button type="submit">Load Responses</button>
+    </form>
+
+    <!-- Step 2: Display student answers and submit marks -->
+    {% if grading_responses %}
+        <form id="gradeForm" method="POST" action="{{ url_for('grade_test') }}">
+            <!-- Hidden fields to keep track of which test & student -->
+            <input type="hidden" name="testId" value="{{ grading_test }}">
+            <input type="hidden" name="studentId" value="{{ grading_student }}">
+            
+            <select name="teacherId" required>
+                <option value="">Select Teacher</option>
+                {% for account in accounts %}
+                    {% if account.role == 'teacher' %}
+                        <option value="{{ account.id }}">{{ account.name }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+            
+            <input type="number" name="marks" placeholder="Marks" required>
+
+            <h3>Student Answers</h3>
+            <ul>
+                {% for r in grading_responses %}
+                    <li>
+                        <strong>{{ r.question_text }}</strong><br>
+                        <em>{{ r.answer_text }}</em>
+                    </li>
+                {% endfor %}
+            </ul>
+
+            <button type="submit">Submit Grade</button>
+        </form>
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2>View Grades</h2>
+    <form method="POST" action="{{ url_for('view_grades') }}">
+        <select name="studentId" required>
+            <option value="">Select Student</option>
+            {% for account in accounts %}
+                {% if account.role == 'student' %}
+                    <option value="{{ account.id }}">{{ account.name }}</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+        <button type="submit">View Grades</button>
+    </form>
+
+    {% if grades %}
+        <h3>Grades for {{ grades_student_name }}</h3>
+        <ul>
+            {% for g in grades %}
+                <li>
+                    <strong>{{ g.test_name }}</strong> - Marks: {{ g.marks }} - Graded by: {{ g.teacher_name or "N/A" }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</section>
+
+</body>
+</html>
